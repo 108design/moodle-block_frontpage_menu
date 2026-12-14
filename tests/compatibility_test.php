@@ -36,4 +36,13 @@ final class compatibility_test extends \basic_testcase {
         $this->assertFileDoesNotExist(__DIR__ . '/../classes/local/licensing/feature_provider.php');
         $this->assertFileDoesNotExist(__DIR__ . '/../classes/local/licensing/adapter.php');
     }
+
+    /** Each optional field should add only its own help topic. */
+    public function test_help_tracks_style_choices(): void {
+        $base = ['blocksource', 'blockprofile'];
+        $this->assertSame($base, output\context_help::menu_topics(false, false));
+        $this->assertSame([...$base, 'librarystyle'], output\context_help::menu_topics(true, false));
+        $this->assertSame([...$base, 'mobilestyle'], output\context_help::menu_topics(false, true));
+        $this->assertSame([...$base, 'librarystyle', 'mobilestyle'], output\context_help::menu_topics(true, true));
+    }
 }

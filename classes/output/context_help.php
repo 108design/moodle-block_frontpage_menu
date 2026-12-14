@@ -18,7 +18,8 @@ final class context_help {
     /**
      * Contexts.
      */
-    private const CONTEXTS = [ 'menus' => ['blocksource', 'blockprofile'] ];
+    /** @var string[] Topics for the current form, in field order. */
+    private static array $menutopics = ['blocksource', 'blockprofile'];
 
     /**
      * @var ?string Context.
@@ -40,14 +41,35 @@ final class context_help {
     }
 
     /**
+     * Build the list from the same choices used by the block form.
+     *
+     * @param bool $library Whether the form offers library styles.
+     * @param bool $mobile Whether the form offers mobile styles.
+     * @return string[]
+     */
+    public static function menu_topics(bool $library, bool $mobile): array {
+        $topics = ['blocksource', 'blockprofile'];
+        if ($library) {
+            $topics[] = 'librarystyle';
+        }
+        if ($mobile) {
+            $topics[] = 'mobilestyle';
+        }
+        return $topics;
+    }
+
+    /**
      * Register the assets needed by the current native page.
      *
      * @param string $context Native Moodle context.
+     * @param bool $library Whether the form offers library styles.
+     * @param bool $mobile Whether the form offers mobile styles.
      * @return void
      */
-    public static function prepare(string $context): void {
+    public static function prepare(string $context, bool $library = false, bool $mobile = false): void {
         global $CFG, $PAGE;
         self::topics($context);
+        self::$menutopics = self::menu_topics($library, $mobile);
         self::$context = $context;
         $PAGE->requires->css(new \moodle_url('/blocks/frontpage_menu/styles/context_help.css', [
             'rev' => get_config('block_frontpage_menu', 'version'),
@@ -83,10 +105,15 @@ final class context_help {
      * @return array
      */
     private static function topics(string $context): array {
-        if (!isset(self::CONTEXTS[$context])) {
+        if ($context !== 'menus') {
             throw new \coding_exception('Unknown help context.');
         }
-        return self::CONTEXTS[$context];
+        return self::$menutopics;
+    }
+
+    /** Reuse the native field labels and short help for optional styles. */
+    private static function help_key(string $topic): string {
+        return in_array($topic, ['librarystyle', 'mobilestyle'], true) ? $topic : 'pagehelp_' . $topic;
     }
 
     /**
@@ -103,7 +130,7 @@ final class context_help {
         }
         $url = new \moodle_url($PAGE->url);
         $url->param('frontpagemenuhelp', $topic);
-        $help = new \help_icon('pagehelp_' . $topic, 'block_frontpage_menu', $url->out(false));
+        $help = new \help_icon(self::help_key($topic), 'block_frontpage_menu', $url->out(false));
         // Form labels and dynamic source configuration may request help before output starts.
         $renderer = $PAGE->get_renderer('core');
         $data = (array)$help->export_for_template($renderer);
@@ -176,7 +203,7 @@ final class context_help {
         $options = '';
         $articles = '';
         foreach (self::topics($context) as $topic) {
-            $label = get_string('pagehelp_' . $topic, 'block_frontpage_menu');
+            $label = get_string(self::help_key($topic), 'block_frontpage_menu');
             $options .= \html_writer::tag('option', $label, ['value' => $topic]);
             $articles .= \html_writer::tag(
                 'article',

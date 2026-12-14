@@ -26,7 +26,10 @@ final class block_frontpage_menu_edit_form extends block_edit_form {
         global $PAGE;
 
         \block_frontpage_menu\local\authority::require_authoring();
-        \block_frontpage_menu\output\context_help::prepare('menus');
+        $appearance = (array)($this->block->config->menudesign ?? []);
+        $styles = \block_frontpage_menu\local\authority::style_choices($appearance);
+        $mobilechoices = \block_frontpage_menu\local\authority::style_choices((array)($appearance['mobile'] ?? []), 'mobile');
+        \block_frontpage_menu\output\context_help::prepare('menus', (bool)$styles, (bool)$mobilechoices);
         $mform->addElement('header', 'configheader', get_string('blocksettings', 'block'));
         $mform->addElement('text', 'config_title', get_string('title', 'block_frontpage_menu'), [
             'maxlength' => 255,
@@ -52,19 +55,17 @@ final class block_frontpage_menu_edit_form extends block_edit_form {
             'wide' => get_string('profilewide', 'block_frontpage_menu'),
         ]);
         $mform->setDefault('config_profile', 'compact');
-        if ($styles = \block_frontpage_menu\local\authority::style_choices((array)($this->block->config->menudesign ?? []))) {
+        if ($styles) {
             $mform->addElement('selectgroups', 'config_menustyle', get_string('librarystyle', 'block_frontpage_menu') . ' '
-                . \block_frontpage_menu\output\context_help::icon('blockprofile'),
+                . \block_frontpage_menu\output\context_help::icon('librarystyle'),
                 [get_string('inheritstyle', 'block_frontpage_menu') => ['' => get_string('inheritstyle', 'block_frontpage_menu')]] + $styles);
             $mform->setDefault('config_menustyle', '');
             $mform->setType('config_menustyle', PARAM_ALPHANUMEXT);
             $mform->addHelpButton('config_menustyle', 'librarystyle', 'block_frontpage_menu');
             $mform->hideIf('config_profile', 'config_menustyle', 'neq', '');
         }
-        $storedAppearance = (array)($this->block->config->menudesign ?? []);
-        $mobilechoices = \block_frontpage_menu\local\authority::style_choices((array)($storedAppearance['mobile'] ?? []), 'mobile');
         if ($mobilechoices) {
-            $mform->addElement('selectgroups', 'config_mobilestyle', get_string('mobilestyle', 'block_frontpage_menu') . ' ' . \block_frontpage_menu\output\context_help::icon('blockprofile'),
+            $mform->addElement('selectgroups', 'config_mobilestyle', get_string('mobilestyle', 'block_frontpage_menu') . ' ' . \block_frontpage_menu\output\context_help::icon('mobilestyle'),
                 [get_string('inheritstyle', 'block_frontpage_menu') => ['' => get_string('inheritstyle', 'block_frontpage_menu')]] + $mobilechoices);
             $mform->setType('config_mobilestyle', PARAM_ALPHANUMEXT);
             $mform->addHelpButton('config_mobilestyle', 'mobilestyle', 'block_frontpage_menu');
@@ -87,7 +88,7 @@ final class block_frontpage_menu_edit_form extends block_edit_form {
         $errors = parent::validation($data, $files);
         $source = trim((string) ($data['config_menusource'] ?? ''));
         if (($data['config_menustyle'] ?? '') !== '' || ($data['config_mobilestyle'] ?? '') !== '') {
-            try { \block_frontpage_menu\local\authority::style_selection($data['config_menustyle'], (array)($this->block->config->menudesign ?? []), $data['config_mobilestyle'] ?? null); }
+            try { \block_frontpage_menu\local\authority::style_selection($data['config_menustyle'] ?? '', (array)($this->block->config->menudesign ?? []), $data['config_mobilestyle'] ?? null); }
             catch (\invalid_parameter_exception) { $errors['config_menustyle'] = get_string('invalidprofile', 'block_frontpage_menu'); }
         }
         if (!in_array(($data['config_profile'] ?? ''), ['compact', 'wide'], true)) {
