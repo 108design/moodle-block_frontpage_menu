@@ -31,6 +31,7 @@ final class block_frontpage_menu extends block_base {
     }
 
     public function instance_config_save($data, $nolongerused = false) {
+        $data->menudesign = \block_frontpage_menu\local\authority::style_selection((string)($data->menustyle ?? ''), (array)($this->config->menudesign ?? []), isset($data->mobilestyle) ? (string)$data->mobilestyle : null);
         unset($data->style); // Remove the pre-Phase-A legacy field; profile is the current presentation contract.
         if (($data->profile ?? '') === 'course-explorer') {
             $data->profile = 'wide';
@@ -66,6 +67,7 @@ final class block_frontpage_menu extends block_base {
         $profile = $storedprofile === 'course-explorer' ? 'wide'
             : (in_array($storedprofile, ['compact', 'wide'], true) ? $storedprofile : 'compact');
         $options = ['style' => $profile === 'wide' ? 'secondary' : 'block',
+            'menuDesign' => (array)($this->config->menudesign ?? []),
             'padding' => (string) ($this->config->padding ?? 'compact'),
             'label' => $this->title];
         $sourceinfo = \block_frontpage_menu\local\authority::source_info($source);

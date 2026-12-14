@@ -52,6 +52,24 @@ final class block_frontpage_menu_edit_form extends block_edit_form {
             'wide' => get_string('profilewide', 'block_frontpage_menu'),
         ]);
         $mform->setDefault('config_profile', 'compact');
+        if ($styles = \block_frontpage_menu\local\authority::style_choices((array)($this->block->config->menudesign ?? []))) {
+            $mform->addElement('selectgroups', 'config_menustyle', get_string('librarystyle', 'block_frontpage_menu') . ' '
+                . \block_frontpage_menu\output\context_help::icon('blockprofile'),
+                [get_string('inheritstyle', 'block_frontpage_menu') => ['' => get_string('inheritstyle', 'block_frontpage_menu')]] + $styles);
+            $mform->setDefault('config_menustyle', '');
+            $mform->setType('config_menustyle', PARAM_ALPHANUMEXT);
+            $mform->addHelpButton('config_menustyle', 'librarystyle', 'block_frontpage_menu');
+            $mform->hideIf('config_profile', 'config_menustyle', 'neq', '');
+        }
+        $storedAppearance = (array)($this->block->config->menudesign ?? []);
+        $mobilechoices = \block_frontpage_menu\local\authority::style_choices((array)($storedAppearance['mobile'] ?? []), 'mobile');
+        if ($mobilechoices) {
+            $mform->addElement('selectgroups', 'config_mobilestyle', get_string('mobilestyle', 'block_frontpage_menu') . ' ' . \block_frontpage_menu\output\context_help::icon('blockprofile'),
+                [get_string('inheritstyle', 'block_frontpage_menu') => ['' => get_string('inheritstyle', 'block_frontpage_menu')]] + $mobilechoices);
+            $mform->setType('config_mobilestyle', PARAM_ALPHANUMEXT);
+            $mform->addHelpButton('config_mobilestyle', 'mobilestyle', 'block_frontpage_menu');
+            // The chosen library style can replace the legacy profile, so keep its mobile override selectable.
+        }
         $mform->addElement('select', 'config_padding', get_string('density', 'block_frontpage_menu'), [
             'compact' => get_string('paddingcompact', 'block_frontpage_menu'),
             'normal' => get_string('paddingnormal', 'block_frontpage_menu'),
@@ -59,6 +77,7 @@ final class block_frontpage_menu_edit_form extends block_edit_form {
         ]);
         $mform->setDefault('config_padding', 'compact');
         $mform->addHelpButton('config_padding', 'density', 'block_frontpage_menu');
+        if ($styles) { $mform->hideIf('config_padding', 'config_menustyle', 'neq', ''); }
         // A dynamic block form renders without the parent page's navigation callbacks.
         $mform->addElement('html', \block_frontpage_menu\output\context_help::render()
             . \block_frontpage_menu\output\context_help::navbar($PAGE->get_renderer('core')));
@@ -67,6 +86,10 @@ final class block_frontpage_menu_edit_form extends block_edit_form {
     public function validation($data, $files): array {
         $errors = parent::validation($data, $files);
         $source = trim((string) ($data['config_menusource'] ?? ''));
+        if (($data['config_menustyle'] ?? '') !== '' || ($data['config_mobilestyle'] ?? '') !== '') {
+            try { \block_frontpage_menu\local\authority::style_selection($data['config_menustyle'], (array)($this->block->config->menudesign ?? []), $data['config_mobilestyle'] ?? null); }
+            catch (\invalid_parameter_exception) { $errors['config_menustyle'] = get_string('invalidprofile', 'block_frontpage_menu'); }
+        }
         if (!in_array(($data['config_profile'] ?? ''), ['compact', 'wide'], true)) {
             $errors['config_profile'] = get_string('invalidprofile', 'block_frontpage_menu');
         }

@@ -67,6 +67,20 @@ final class authority {
         return self::component();
     }
 
+    /** Library styles come from the active provider; older providers retain their native profiles. */
+    public static function style_choices(array $selection = [], string $category = 'vertical'): array {
+        $class = '\\' . self::component() . '\\menu';
+        return is_callable([$class, 'style_choices']) ? $class::style_choices($category, $selection) : [];
+    }
+
+    public static function style_selection(string $key, array $previous = [], ?string $mobilekey = null): array {
+        $class = '\\' . self::component() . '\\menu';
+        $choices = [];
+        foreach (self::style_choices($previous) as $group) { $choices += $group; }
+        if ($key !== '' && !isset($choices[$key])) { throw new \invalid_parameter_exception('Choose a vertical block style.'); }
+        return is_callable([$class, 'style_selection']) ? $class::style_selection($key, $previous, $mobilekey) : [];
+    }
+
     public static function can_manage(): bool {
         $context = \context_system::instance();
         return self::component() === 'local_menubuilder'
