@@ -66,7 +66,7 @@ final class block_frontpage_menu extends block_base {
         $storedprofile = (string) ($this->config->profile ?? '');
         $profile = $storedprofile === 'course-explorer' ? 'wide'
             : (in_array($storedprofile, ['compact', 'wide'], true) ? $storedprofile : 'compact');
-        $options = ['style' => $profile === 'wide' ? 'secondary' : 'block',
+        $options = ['widgetLocation' => 'block', 'style' => $profile === 'wide' ? 'secondary' : 'block',
             'menuDesign' => (array)($this->config->menudesign ?? []),
             'padding' => (string) ($this->config->padding ?? 'compact'),
             'label' => $this->title];
